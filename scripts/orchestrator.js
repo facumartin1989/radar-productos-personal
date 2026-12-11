@@ -6,7 +6,7 @@ const SPEC_PATH = path.join(__dirname, '../SPEC.md');
 
 async function llamarGemini(prompt, systemInstruction) {
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = 'gemini-2.5-flash';
+    const model = 'gemini-3.5-flash-lite';
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
     const body = {
