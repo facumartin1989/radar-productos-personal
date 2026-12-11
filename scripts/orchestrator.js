@@ -46,7 +46,7 @@ function ejecucionValidadorDeterministico(codigo) {
         errores.push('Falta la función obligatoria actualizarTipoDeCambio_.');
     }
 
-    const regexColumnas13 = /\.getRange\([^)]*,\s*13\s*\)\.setValues\(/;
+    const regexColumnas13 = /\.getRange\(.+?,\s*13\s*\)\.setValues\(/;
     if (!regexColumnas13.test(codigo)) {
         errores.push('No se encontró la escritura de exactamente 13 columnas en la pestaña Resultados.');
     }
