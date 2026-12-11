@@ -53,4 +53,62 @@ function ejecucionValidadorDeterministico(codigo) {
 
     if (errores.length > 0) {
         console.error('❌ Falló el Validador Determinístico:');
-        errores.forEach(e =>
+        errores.forEach(e => console.error(` - ${e}`));
+        return { aprobado: false, errores };
+    }
+
+    console.log('✅ Validador Determinístico aprobado.');
+    return { aprobado: true };
+}
+
+async function ejecutarAgenteRevisor(codigo, spec) {
+    console.log('--- Iniciando Agente Revisor (Gemini) ---');
+
+    const systemInstruction = `Sos un Agente Revisor de código senior especializado en Google Apps Script y automatizaciones.
+Tu tarea es auditar el código provisto contra el archivo de especificaciones (SPEC.md) adjunto.
+Verificá que cumpla con la estructura de las 3 pestañas, las 13 columnas de Resultados, el cálculo de impuestos/envío, DolarApi y el manejo de errores.
+Respondé ÚNICAMENTE en formato JSON: {"aprobado": boolean, "comentarios": ["lista de problemas encontrados o confirmación de éxito"]}`;
+
+    const prompt = `
+ARCHIVO DE ESPECIFICACIONES (SPEC.md):
+${spec}
+
+CÓDIGO A AUDITAR (Code.gs):
+${codigo}
+`;
+
+    try {
+        return await llamarGemini(prompt, systemInstruction);
+    } catch (error) {
+        console.error('Error al ejecutar el Agente Revisor:', error);
+        return { aprobado: false, comentarios: ['Error interno al ejecutar la revisión con Gemini.'] };
+    }
+}
+
+async function main() {
+    if (!fs.existsSync(CODE_GS_PATH) || !fs.existsSync(SPEC_PATH)) {
+        console.error('Error: No se encuentra src/Code.gs o SPEC.md');
+        process.exit(1);
+    }
+
+    const codigo = fs.readFileSync(CODE_GS_PATH, 'utf8');
+    const spec = fs.readFileSync(SPEC_PATH, 'utf8');
+
+    const validacionDet = ejecucionValidadorDeterministico(codigo);
+    if (!validacionDet.aprobado) {
+        process.exit(1);
+    }
+
+    const revisionIa = await ejecutarAgenteRevisor(codigo, spec);
+    console.log('Resultado de Revisión por IA:', JSON.stringify(revisionIa, null, 2));
+
+    if (!revisionIa.aprobado) {
+        console.error('❌ El Agente Revisor rechazó el código.');
+        process.exit(1);
+    }
+
+    console.log('🎉 Validación exitosa. Procediendo al despliegue.');
+    process.exit(0);
+}
+
+main();
