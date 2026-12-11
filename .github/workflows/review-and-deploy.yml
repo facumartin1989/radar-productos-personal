@@ -1,0 +1,44 @@
+name: CI/CD Radar de Compras
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validar-y-desplegar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar Clasp
+        run: npm install @google/clasp --save-dev
+
+      - name: Autenticar y configurar Clasp
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: |
+          echo "$CLASPRC_JSON" > ~/.clasprc.json
+          echo "{\"scriptId\":\"$SCRIPT_ID\",\"rootDir\":\"src\"}" > .clasp.json
+
+      - name: Ejecutar Validador y Agente Revisor
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+        run: node scripts/orchestrator.js
+
+      - name: Desplegar con Clasp (Solo si aprueba)
+        if: success()
+        run: npx clasp push --force
+
+      - name: Agente Monitor / Smoke Tester
+        if: success()
+        run: node scripts/smoke-tester.js
