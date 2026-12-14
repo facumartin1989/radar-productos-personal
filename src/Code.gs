@@ -182,24 +182,29 @@ function buscarEnApify_(actorId, payload, token) {
 
 function normalizarItems_(items, tienda, monedaDefault, tc) {
   return items.map(it => {
-    const precioRaw = Number(String(it.price || it.precio || 0).replace(/[^0-9.]/g, ''));
-    const envioRaw = Number(String(it.shipping || it.envio || 0).replace(/[^0-9.]/g, ''));
-    const moneda = it.currency || monedaDefault;
+    const precioStr = String(it.nuevoPrecio || it.price || it.precio || 0).replace(',', '.');
+    const precioRaw = Number(precioStr.replace(/[^0-9.]/g, ''));
+    const envioStr = String(it.shipping || it.envio || 0).replace(',', '.');
+    const envioRaw = it.envioGratis ? 0 : Number(envioStr.replace(/[^0-9.]/g, ''));
+    const moneda = it.Moneda || it.currency || monedaDefault;
     const precioUsd = moneda === 'ARS' ? Number((precioRaw / tc).toFixed(2)) : precioRaw;
     const envioUsd = moneda === 'ARS' ? Number((envioRaw / tc).toFixed(2)) : envioRaw;
 
     return {
       tienda: tienda,
-      titulo: it.title || it.titulo || 'Sin título',
+      titulo: it.articuloTitulo || it.title || it.titulo || 'Sin título',
       precio_orig: precioRaw,
       moneda: moneda,
       precio_usd: precioUsd,
       envio_usd: envioUsd,
-      rating: it.rating || it.calificacion || 'N/D',
-      ventas: it.sold || it.ventas || 'N/D',
-      vendedor: it.seller || it.vendedor || 'N/D',
-      es_tienda_oficial: Boolean(it.officialStore || it.tienda_oficial),
-      link: it.url || it.link || ''
+      envio_gratis: Boolean(it.envioGratis),
+      cuotas: it.installments || 'N/D',
+      compra_internacional: Boolean(it.esCompraInternacional),
+      rating: it.produtoReviews || it.rating || it.calificacion || 'N/D',
+      ventas: it.cantidadVendida ?? it.sold ?? it.ventas ?? 'N/D',
+      vendedor: it.Vendedor || it.seller || it.vendedor || 'N/D',
+      es_tienda_oficial: Boolean(it.esTiendaOficial || it.officialStore || it.tienda_oficial),
+      link: it.zProductoLink || it.url || it.link || ''
     };
   }).filter(x => x.precio_orig > 0 && x.link);
 }
